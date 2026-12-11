@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pokédex - API REST</title>
+    <style>
+        :root {
+            --pokedex-red: #dc0a2d;
+            --pokedex-dark-red: #8b0000;
+            --screen-bg: #e8f5e9;
+            --dark-border: #222222;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #2b2b2b;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        /* Châssis principal du Pokédex */
+        .pokedex-container {
+            background-color: var(--pokedex-red);
+            border: 4px solid var(--dark-border);
+            border-radius: 20px;
+            max-width: 950px;
+            width: 100%;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), inset -5px -5px 0 var(--pokedex-dark-red);
+        }
+
+        /* En-tête avec les LEDs du Pokédex */
+        .pokedex-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            border-bottom: 4px solid var(--dark-border);
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+
+        .big-lens {
+            width: 55px;
+            height: 55px;
+            background: radial-gradient(circle at 30% 30%, #6ee2ff, #0077b6);
+            border: 4px solid white;
+            border-radius: 50%;
+            box-shadow: 0 0 0 3px var(--dark-border);
+        }
+
+        .small-leds {
+            display: flex;
+            gap: 8px;
+            align-self: flex-start;
+        }
+
+        .led {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            border: 2px solid var(--dark-border);
+        }
+
+        .led-red {
+            background-color: #ff3b30;
+        }
+
+        .led-yellow {
+            background-color: #ffcc00;
+        }
+
+        .led-green {
+            background-color: #4cd964;
+        }
+
+        .pokedex-header h1 {
+            color: white;
+            margin: 0 0 0 auto;
+            text-shadow: 2px 2px 0 var(--dark-border);
+            letter-spacing: 1px;
+        }
+
+        /* Écran de notification */
+        #notification {
+            background-color: #323232;
+            color: #4cd964;
+            border: 3px solid var(--dark-border);
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            display: none;
+        }
+
+        /* Zone formulaire style panneau de contrôle */
+        .control-panel {
+            background-color: #dedede;
+            border: 3px solid var(--dark-border);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 25px;
+        }
+
+        .control-panel h2 {
+            margin-top: 0;
+            color: var(--dark-border);
+            font-size: 1.2rem;
+            text-transform: uppercase;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+
+        input,
+        select {
+            padding: 10px;
+            border: 2px solid var(--dark-border);
+            border-radius: 6px;
+            font-size: 14px;
+            background-color: white;
+            font-weight: 600;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            padding: 12px 18px;
+            border: 2px solid var(--dark-border);
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            text-transform: uppercase;
+            transition: transform 0.1s;
+        }
+
+        button:active {
+            transform: translateY(2px);
+        }
+
+        .btn-capture {
+            background-color: #3b4cca;
+            color: white;
+            flex: 2;
+        }
+
+        .btn-capture:hover {
+            background-color: #2a3990;
+        }
+
+        .btn-cancel {
+            background-color: #6c757d;
+            color: white;
+            flex: 1;
+            display: none;
+        }
+
+        /* Écran principal affichant les Pokémon */
+        .pokedex-screen {
+            background-color: #232323;
+            border: 4px solid var(--dark-border);
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .pokedex-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 15px;
+        }
+
+        /* Carte individuelle de Pokémon */
+        .pokemon-card {
+            background-color: #f8f9fa;
+            border: 3px solid var(--dark-border);
+            border-radius: 10px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #ddd;
+            padding-bottom: 8px;
+            margin-bottom: 10px;
+        }
+
+        .card-header h3 {
+            margin: 0;
+            color: var(--dark-border);
+        }
+
+        /* Badge Type */
+        .type-badge {
+            padding: 4px 10px;
+            border-radius: 12px;
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+            border: 1px solid var(--dark-border);
+            text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.4);
+        }
+
+        .stats {
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .attack-box {
+            background-color: #e9ecef;
+            border: 1px solid #ced4da;
+            border-radius: 6px;
+            padding: 6px 10px;
+            margin-top: 8px;
+            font-weight: bold;
+            color: #495057;
+        }
+
+        .actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 15px;
+        }
+
+        .actions button {
+            flex: 1;
+            padding: 8px;
+            font-size: 12px;
+        }
+
+        .btn-edit {
+            background-color: #ffde00;
+            color: var(--dark-border);
+        }
+
+        .btn-delete {
+            background-color: #dc0a2d;
+            color: white;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="pokedex-container">
+        <!-- En-tête style Pokédex -->
+        <div class="pokedex-header">
+            <div class="big-lens"></div>
+            <div class="small-leds">
+                <div class="led led-red"></div>
+                <div class="led led-yellow"></div>
+                <div class="led led-green"></div>
+            </div>
+            <h1>POKÉDEX</h1>
+        </div>
+
+        <!-- Écran de message retour (res.json) -->
+        <div id="notification"></div>
+
+        <!-- Panneau de contrôle (Formulaire) -->
+        <div class="control-panel">
+            <h2 id="form-title">Enregistrer une capture</h2>
+            <form id="pokemon-form">
+                <input type="hidden" id="pokemon-id">
+                <div class="form-grid">
+                    <input type="text" id="nom" placeholder="Nom" required>
+
+                    <!-- Liste limitée aux 18 types officiels -->
+                    <select id="type" required>
+                        <option value="" disabled selected>Type</option>
+                        <option value="Normal">Normal</option>
+                        <option value="Feu">Feu</option>
+                        <option value="Eau">Eau</option>
+                        <option value="Plante">Plante</option>
+                        <option value="Électrik">Électrik</option>
+                        <option value="Glace">Glace</option>
+                        <option value="Combat">Combat</option>
+                        <option value="Poison">Poison</option>
+                        <option value="Sol">Sol</option>
+                        <option value="Vol">Vol</option>
+                        <option value="Psy">Psy</option>
+                        <option value="Insecte">Insecte</option>
+                        <option value="Roche">Roche</option>
+                        <option value="Spectre">Spectre</option>
+                        <option value="Dragon">Dragon</option>
+                        <option value="Ténèbres">Ténèbres</option>
+                        <option value="Acier">Acier</option>
+                        <option value="Fée">Fée</option>
+                    </select>
+
+                    <input type="number" id="niveau" placeholder="Niveau (1-100)" min="1" max="100" required>
+                    <input type="number" id="pv" placeholder="PV" min="1" required>
+                    <select id="attaque" required>
+                        <option value="" disabled selected>Attaque</option>
+
+                        <optgroup label="Normal">
+                            <option value="Charge">Charge</option>
+                            <option value="Vive-Attaque">Vive-Attaque</option>
+                            <option value="Ultralaser">Ultralaser</option>
+                            <option value="Trempette">Trempette</option>
+                        </optgroup>
+
+                        <optgroup label="Feu">
+                            <option value="Flammèche">Flammèche</option>
+                            <option value="Lance-Flammes">Lance-Flammes</option>
+                            <option value="Déflagration">Déflagration</option>
+                        </optgroup>
+
+                        <optgroup label="Eau">
+                            <option value="Pistolet à O">Pistolet à O</option>
+                            <option value="Surf">Surf</option>
+                            <option value="Hydrocanon">Hydrocanon</option>
+                        </optgroup>
+
+                        <optgroup label="Plante">
+                            <option value="Fouet Lianes">Fouet Lianes</option>
+                            <option value="Tranch'Herbe">Tranch'Herbe</option>
+                            <option value="Lance-Soleil">Lance-Soleil</option>
+                        </optgroup>
+
+                        <optgroup label="Électrik">
+                            <option value="Éclair">Éclair</option>
+                            <option value="Tonnerre">Tonnerre</option>
+                            <option value="Fatal-Foudre">Fatal-Foudre</option>
+                            <option value="Électacle">Électacle</option>
+                        </optgroup>
+
+                        <optgroup label="Glace">
+                            <option value="Laser Glace">Laser Glace</option>
+                            <option value="Blizzard">Blizzard</option>
+                        </optgroup>
+
+                        <optgroup label="Combat">
+                            <option value="Balayage">Balayage</option>
+                            <option value="Aurasphère">Aurasphère</option>
+                            <option value="Close Combat">Close Combat</option>
+                        </optgroup>
+
+                        <optgroup label="Poison">
+                            <option value="Dard-Venin">Dard-Venin</option>
+                            <option value="Bomb-Beurk">Bomb-Beurk</option>
+                        </optgroup>
+
+                        <optgroup label="Sol">
+                            <option value="Séisme">Séisme</option>
+                            <option value="Tunnel">Tunnel</option>
+                        </optgroup>
+
+                        <optgroup label="Vol">
+                            <option value="Cru-Ailes">Cru-Ailes</option>
+                            <option value="Vol">Vol</option>
+                            <option value="Rapace">Rapace</option>
+                        </optgroup>
+
+                        <optgroup label="Psy">
+                            <option value="Choc Mental">Choc Mental</option>
+                            <option value="Psyko">Psyko</option>
+                        </optgroup>
+
+                        <optgroup label="Insecte">
+                            <option value="Piqûre">Piqûre</option>
+                            <option value="Bourdon">Bourdon</option>
+                        </optgroup>
+
+                        <optgroup label="Roche">
+                            <option value="Jet-Pierres">Jet-Pierres</option>
+                            <option value="Éboulement">Éboulement</option>
+                            <option value="Lame de Roc">Lame de Roc</option>
+                        </optgroup>
+
+                        <optgroup label="Spectre">
+                            <option value="Léchouille">Léchouille</option>
+                            <option value="Ball'Ombre">Ball'Ombre</option>
+                        </optgroup>
+
+                        <optgroup label="Dragon">
+                            <option value="Draco-Griffe">Draco-Griffe</option>
+                            <option value="Colère">Colère</option>
+                            <option value="Draco-Météore">Draco-Météore</option>
+                        </optgroup>
+
+                        <optgroup label="Ténèbres">
+                            <option value="Morsure">Morsure</option>
+                            <option value="Mâchouille">Mâchouille</option>
+                            <option value="Vibrobscur">Vibrobscur</option>
+                        </optgroup>
+
+                        <optgroup label="Acier">
+                            <option value="Queue de Fer">Queue de Fer</option>
+                            <option value="Luminocanon">Luminocanon</option>
+                        </optgroup>
+
+                        <optgroup label="Fée">
+                            <option value="Pouvoir Lunaire">Pouvoir Lunaire</option>
+                            <option value="Câlinerie">Câlinerie</option>
+                        </optgroup>
+                    </select>
+
+                </div>
+                <div class="btn-group">
+                    <button type="submit" class="btn-capture" id="submit-btn">Capturer le Pokémon</button>
+                    <button type="button" class="btn-cancel" id="cancel-btn" onclick="resetForm()">Annuler</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Écran d'affichage des Pokémon -->
+        <div class="pokedex-screen">
+            <div class="pokedex-grid" id="pokedex-list"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = '/api/pokemons';
+        const form = document.getElementById('pokemon-form');
+        const list = document.getElementById('pokedex-list');
+        const notif = document.getElementById('notification');
+
+        const typeColors = {
+            'Normal': '#A8A77A', 'Feu': '#EE8130', 'Eau': '#6390F0',
+            'Électrik': '#F7D02C', 'Plante': '#7AC74C', 'Glace': '#96D9D6',
+            'Combat': '#C22E28', 'Poison': '#A33EA1', 'Sol': '#E2BF65',
+            'Vol': '#A98FF3', 'Psy': '#F95587', 'Insecte': '#A6B91A',
+            'Roche': '#B6A136', 'Spectre': '#735797', 'Dragon': '#6F35FC',
+            'Ténèbres': '#705746', 'Acier': '#B7B7CE', 'Fée': '#D685AD'
+        };
+
+        function showMessage(msg) {
+            notif.textContent = '> ' + msg;
+            notif.style.display = 'block';
+            setTimeout(() => { notif.style.display = 'none'; }, 4000);
+        }
+
+        async function loadPokemons() {
+            const response = await fetch(API_URL);
+            const pokemons = await response.json();
+
+            list.innerHTML = '';
+            pokemons.forEach(p => {
+                const badgeColor = typeColors[p.type] || '#777';
+                const safeNom = String(p.nom).replace(/'/g, "\\'");
+                const safeAttaque = String(p.attaque).replace(/'/g, "\\'");
+
+                const card = document.createElement('div');
+                card.className = 'pokemon-card';
+                card.innerHTML =
+                    '<div>' +
+                    '<div class="card-header">' +
+                    '<h3>#' + String(p.id).padStart(3, '0') + ' ' + p.nom + '</h3>' +
+                    '<span class="type-badge" style="background-color: ' + badgeColor + ';">' + p.type + '</span>' +
+                    '</div>' +
+                    '<div class="stats">' +
+                    '<div><strong>Niveau :</strong> Niv. ' + p.niveau + '</div>' +
+                    '<div><strong>PV :</strong> ' + p.pv + ' PV</div>' +
+                    '<div class="attack-box">⚔️ ' + p.attaque + '</div>' +
+                    '</div>' +
+                    '</div>' +
+                    '<div class="actions">' +
+                    '<button class="btn-edit" onclick="editPokemon(' + p.id + ', \'' + safeNom + '\', \'' + p.type + '\', ' + p.niveau + ', ' + p.pv + ', \'' + safeAttaque + '\')">Modifier</button>' +
+                    '<button class="btn-delete" onclick="deletePokemon(' + p.id + ')">Transférer</button>' +
+                    '</div>';
+                list.appendChild(card);
+            });
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const id = document.getElementById('pokemon-id').value;
+            const data = {
+                nom: document.getElementById('nom').value,
+                type: document.getElementById('type').value,
+                niveau: document.getElementById('niveau').value,
+                pv: document.getElementById('pv').value,
+                attaque: document.getElementById('attaque').value
+            };
+
+            let response;
+            if (id) {
+                response = await fetch(API_URL + '/' + id, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+            } else {
+                response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+            }
+
+            const result = await response.json();
+            showMessage(result.message);
+            resetForm();
+            loadPokemons();
+        });
+
+        async function deletePokemon(id) {
+            const response = await fetch(API_URL + '/' + id, {
+                method: 'DELETE'
+            });
+            const result = await response.json();
+            showMessage(result.message);
+            loadPokemons();
+        }
+
+        function editPokemon(id, nom, type, niveau, pv, attaque) {
+            document.getElementById('pokemon-id').value = id;
+            document.getElementById('nom').value = nom;
+            document.getElementById('type').value = type;
+            document.getElementById('niveau').value = niveau;
+            document.getElementById('pv').value = pv;
+            document.getElementById('attaque').value = attaque;
+
+            document.getElementById('form-title').textContent = 'Modifier #' + String(id).padStart(3, '0') + ' ' + nom;
+            document.getElementById('submit-btn').textContent = 'Sauvegarder';
+            document.getElementById('cancel-btn').style.display = 'block';
+        }
+
+        function resetForm() {
+            form.reset();
+            document.getElementById('pokemon-id').value = '';
+            document.getElementById('form-title').textContent = 'Enregistrer une capture';
+            document.getElementById('submit-btn').textContent = 'Capturer le Pokémon';
+            document.getElementById('cancel-btn').style.display = 'none';
+        }
+
+        loadPokemons();
+    </script>
